@@ -66,3 +66,10 @@ Open [benchmark.html](benchmark.html) over HTTPS. Import a consented fixture fol
 ## Cloudflare Workers AI (optional pilot)
 
 See [CLOUDFLARE.md](CLOUDFLARE.md) for deployment, free-plan verification and model benchmark protocol. Disabled by default; not a public shared inference relay. The application remains usable without an account. No paid fallback or embedded credentials. `node test-cloud.mjs` runs mocked safety/adapter tests (not an inference benchmark).
+
+
+## Mini case study
+
+- **Starting point:** Proposal review can conflate formatting rules, subjective quality and predictions about acceptance.
+- **What I built:** Separate deterministic checks, independent evidence-anchored rubric dimensions and optional policy-gated AI review, supported by a benchmark interface.
+- **Design rationale:** The separation makes unknowns and evidence explicit and lets reviewers compare approaches without claiming an acceptance probability.
