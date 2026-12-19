@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict');
+const {validateReview}=require('./local-ai.js');
+const keys=['fit','audience','evidence','angle','format'];
+const data={stopped:false,reason:'',ratings:keys.map(key=>({key,score:3,evidence:'example',reason:'illustrative'})),actions:[],claims:[]};
+const gates={fit:false,audience:true,evidence:true,angle:true,format:false};
+const r=validateReview(JSON.stringify(data),gates);
+assert.equal(r.ratings[0].score,null);assert.equal(r.ratings[4].score,null);assert.equal(r.ratings[1].score,3);
+assert.throws(()=>validateReview(JSON.stringify({...data,ratings:[...data.ratings.slice(0,4),data.ratings[0]]}),gates));
+assert.throws(()=>validateReview(JSON.stringify({...data,ratings:data.ratings.map(x=>({...x,score:4}))}),gates));
+assert.equal(validateReview(JSON.stringify({stopped:true,reason:'policy forbids review'}),gates).stopped,true);
+assert.throws(()=>validateReview(JSON.stringify({...data,actions:[{},{},{},{}]}),gates));
+console.log('PASS: structure, score bounds, duplicate ratings, source gates, policy stop, action limit');

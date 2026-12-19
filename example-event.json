@@ -1,0 +1,12 @@
+[
+  {
+    "id": "DEMO",
+    "name": "FICTIONAL Demo Engineering Conference",
+    "topic": "Web engineering",
+    "audience": "Software engineers",
+    "status": "Unknown",
+    "criteria": "Fictional example only; do not treat as organizer evidence.",
+    "requirements": "Fictional example only; enter actual verified constraints.",
+    "url": "https://example.org"
+  }
+]
