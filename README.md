@@ -1,10 +1,12 @@
 # CFP Coach — v0.9
 
-> **Better proposals, grounded in evidence — not AI guesswork.**
+[Try CFP Coach](https://kittiborissza.github.io/cfp-coach/) · [Open the benchmark](https://kittiborissza.github.io/cfp-coach/benchmark.html) · [Stagefit](https://kittiborissza.github.io/Stagefit/)
+
+I built this toolkit to answer two questions about a conference proposal. Does the draft meet the event’s published rules? Which claims still need an example from the speaker’s own work?
 
 **Open source · Local-first · Technical speakers · MIT · Experimental local + cloud pilot**
 
-## Why this exists
+## How the review works
 
 Speaking opportunities are hard to navigate. CFP Coach separates actual event requirements, firsthand speaker evidence and unknowns so both humans and AI can review a draft without pretending to know what a programme committee will decide.
 
