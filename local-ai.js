@@ -1,4 +1,4 @@
-/* Optional Chrome Prompt API review; no network model provider, no API key. */
+/* Shared structured review validator and on-device UI. */
 'use strict';
 const REVIEW_KEYS=['fit','audience','evidence','angle','format'];
 const REVIEW_SCHEMA={
@@ -27,19 +27,27 @@ function validateReview(raw,sourceGates){
  for(const x of r.claims)if(!x||!['claim','check'].every(k=>typeof x[k]==='string'))throw Error('Invalid claim.');
  return {stopped:false,ratings,actions:r.actions,claims:r.claims,reason:r.reason};
 }
-if(typeof module!=='undefined')module.exports={validateReview,REVIEW_SCHEMA};
-if(typeof document!=='undefined'){
+function reviewInstruction(prompt){return prompt+'\n\nReturn structured JSON only. If AI policy disallows any review set stopped true and explain. Otherwise set stopped false and return exactly five ratings using keys fit, audience, evidence, angle, format. Unknown scores are null. Return at most three actions and claims needing verification. Keep each evidence, reason and action concise to fit the context window. No external verification.'}
+function reviewGates(val){return Object.fromEntries(REVIEW_KEYS.map(k=>[k,k==='fit'?!!(val('eventUrl')&&val('criteria')):k==='format'?!!(val('eventUrl')&&val('requirements')):true]));}
+if(typeof module!=='undefined')module.exports={validateReview,REVIEW_SCHEMA,REVIEW_KEYS,reviewInstruction,reviewGates};
+if(typeof document!=='undefined'&&document.getElementById('localRun')){
  const run=document.getElementById('localRun'),stop=document.getElementById('localStop'),consent=document.getElementById('localConsent'),status=document.getElementById('localStatus'),output=document.getElementById('localOutput');
  let controller=null,resultFingerprint=null;
- const api=()=>globalThis.LanguageModel;
+ const select=document.getElementById('localModel'),note=document.getElementById('modelNote');
+ for(const m of LOCAL_MODELS)select.add(new Option(m.name,m.id));
+ select.value=localSupported('chrome')?'chrome':LOCAL_MODELS[0].id;
+ const api=()=>localSupported(select.value);
+ const modelLabel=()=>select.selectedOptions[0].textContent;
+ function modelNote(){const m=LOCAL_MODELS.find(m=>m.id===select.value);note.textContent=m?'WebLLM · estimated model VRAM '+(m.memory/1024).toFixed(1)+' GB (not total device RAM). Loads third-party library and weights only after consent. Model licenses vary.':'Chrome device model; availability varies.';}
+ select.addEventListener('change',()=>{modelNote();sync()});modelNote();
  const allowed=()=>policyOk()&&consent.checked&&!!val('abstract');
  function sync(){
   if(resultFingerprint!==null&&(resultFingerprint!==fingerprint()||!allowed())){
    output.replaceChildren();resultFingerprint=null;status.textContent='Draft or policy changed. Run a fresh review if permitted.';
   }
-  run.disabled=!!controller||!allowed()||!api();
+  run.disabled=!!controller||!allowed()||!api();select.disabled=!!controller;
   stop.disabled=!controller;
-  if(!controller&&!api())status.textContent='This browser does not expose on-device AI. Use the manual rubric or copy the review prompt if permitted.';
+  if(!controller&&!api())status.textContent='Selected engine is not available in this browser. Try another engine or use the manual rubric.';
  }
  function add(parent,tag,text){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n}
  function render(r){
@@ -59,24 +67,18 @@ if(typeof document!=='undefined'){
  }
  run.onclick=async()=>{
   if(!allowed()||!api()||controller)return;
-  controller=new AbortController();const signal=controller.signal;const snapshot=fingerprint(),prompt=makePrompt();
-  const gates=Object.fromEntries(REVIEW_KEYS.map(k=>[k,k==='fit'?!!(val('eventUrl')&&val('criteria')):k==='format'?!!(val('eventUrl')&&val('requirements')):true]));
-  let session;output.replaceChildren();resultFingerprint=null;sync();status.textContent='Checking browser model availability…';
+  controller=new AbortController();const signal=controller.signal;const snapshot=fingerprint(),prompt=makePrompt(),modelId=select.value,label=modelLabel();
+  const gates=reviewGates(val);
+  let session;output.replaceChildren();resultFingerprint=null;sync();status.textContent='Preparing '+label+'…';
   try{
-   const model=api(),options={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]};
-   const availability=await model.availability(options);
-   if(availability==='unavailable')throw Error('On-device model unavailable for this hardware or language.');
+   session=await createLocalEngine(modelId,{signal,onProgress:text=>{if(!signal.aborted)status.textContent=text}});
    if(signal.aborted||snapshot!==fingerprint()||!allowed())return;
-   status.textContent='Preparing local model (a first-time download may take a while)…';
-   session=await model.create({...options,signal,monitor(m){m.addEventListener('downloadprogress',e=>{if(!signal.aborted)status.textContent='Downloading browser model: '+Math.round(e.loaded*100)+'%';})}});
-   if(signal.aborted||snapshot!==fingerprint()||!allowed())return;
-   status.textContent='Evaluating this draft locally…';
-   const instruction=prompt+'\n\nReturn structured JSON only. If AI policy disallows any review set stopped true and explain. Otherwise set stopped false and return exactly five ratings using keys fit, audience, evidence, angle, format. Unknown scores are null. Return at most three actions and claims needing verification. Do not fetch sources, infer acceptance, or claim external verification.';
-   const response=await session.prompt(instruction,{responseConstraint:REVIEW_SCHEMA,signal});
+   status.textContent='Evaluating this draft locally with '+label+'…';
+   const response=await session.review(reviewInstruction(prompt),REVIEW_SCHEMA);
    if(signal.aborted||snapshot!==fingerprint()||!allowed()){status.textContent='Draft changed; result discarded.';return;}
-   render(validateReview(response,gates));resultFingerprint=snapshot;status.textContent='Finished on-device. Advisory output only; no manual rubric ratings changed.';
+   render(validateReview(response,gates));resultFingerprint=snapshot;status.textContent='Finished on-device with '+label+'. Advisory output only; no manual rubric ratings changed.';
   }catch(e){status.textContent=signal.aborted?'Review stopped.':'Local review unavailable: '+(e?.message||'Unknown error')+'. Manual review remains available.'}
-  finally{try{session?.destroy()}catch{} controller=null;sync();}
+  finally{try{session?.close()}catch{} controller=null;sync();}
  };
  stop.onclick=()=>{controller?.abort();status.textContent='Stopping…'};
  consent.addEventListener('change',sync);

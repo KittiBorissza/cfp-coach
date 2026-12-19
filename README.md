@@ -1,4 +1,4 @@
-# CFP Coach — v0.7 · experimental local AI
+# CFP Coach — v0.8 · experimental local AI
 
 A free, local-first toolkit for technical speakers. Find a relevant event, check the submission rules, build an evidence-based proposal and prepare focused review questions. It does not predict acceptance or submit on your behalf.
 
@@ -11,11 +11,11 @@ Open `index.html` in a recent browser. No backend, account, API key, external Ja
 - Five independent 0–3 rubric dimensions with explicit Unknown, anchored evidence notes and no aggregate.
 - Source-dependent deterministic preflight (format, time, character limits, required fields). The source is manually supplied, not independently fetched or verified by the app.
 - A prioritized local completeness checklist and claim/evidence notes.
-- Optional copyable structured review prompt only after documenting an organizer policy permitting relevant AI assistance. Optional free on-device AI review (supported desktop Chrome, English recommended) and copyable review prompt. Third-party AI services may charge or collect data. No hosted model API is used.
+- Optional copyable structured review prompt only after documenting an organizer policy permitting relevant AI assistance. Optional free on-device AI review (Chrome Prompt API or WebLLM on compatible WebGPU devices, English recommended) and copyable review prompt. Third-party AI services may charge or collect data. No hosted model API is used.
 - Export private draft as JSON. Browser storage may be cleared or accessible to other users of the same browser profile; export regularly. No automatic transmission.
 
 ## Development
-Static HTML, vanilla JavaScript/CSS, optional local-ai.js adapter, embedded event data empty by design. The import format is an array of event objects, each with a unique id and name. Optional source-specific fields include city, country, start, deadline, cfpUrl, criteria, requirements, programme, programmeSource and policyEvidence. Use truthful event data with documented permission and verify dates/CFP rules.
+Static HTML, vanilla JavaScript/CSS, optional Chrome/WebLLM adapters, embedded event data empty by design. The import format is an array of event objects, each with a unique id and name. Optional source-specific fields include city, country, start, deadline, cfpUrl, criteria, requirements, programme, programmeSource and policyEvidence. Use truthful event data with documented permission and verify dates/CFP rules.
 
 ## Method
 The rubric has five separate evidence-anchored dimensions: event fit, audience value, firsthand credibility, differentiating angle, format and feasibility. Unknown is not a low score. Historical precedent is not current overlap. Do not equate draft readiness with accepted/rejected outcomes. Local checklist is deterministic and does not infer semantic quality. Strict constraints only produce conflicts when the user enters a source and exact restriction; the app does not validate the source itself. Character counting uses Unicode code points and may differ from organisers' form counters.
@@ -27,11 +27,15 @@ No actual historical proposals, speaker identities, competitor source code, priv
 MIT-licensed original application code and documentation; see LICENSE. No rights to third-party proposal text, event datasets or model weights are granted here.
 
 ## Test status
-Node syntax and mocked DOM/logic tests passed on the private sibling build, including rubric integrity, preflight unknown/conflict statuses, Unicode counts, prompt gating, variant save/restore and historical fixtures. The public build was separately checked with synthetic fixture data and no private data. No live on-device model quality benchmark has been run yet. The local adapter validates output structure, score bounds and missing-evidence gates; it never replaces manual scores. A browser without the API retains the manual workflow.
+Node syntax and mocked DOM/logic tests passed on the private sibling build, including rubric integrity, preflight unknown/conflict statuses, Unicode counts, prompt gating, variant save/restore and historical fixtures. The public build was separately checked with synthetic fixture data and no private data. No live on-device model quality benchmark has been run yet; the execution environment lacked a working browser binary and GPU. The local adapter validates output structure, score bounds and missing-evidence gates; it never replaces manual scores. A browser without the API retains the manual workflow.
 
-Run local rule tests with `node test.js` and AI output validator tests with `node test-ai.js`.
+Run local rule tests with `node test.js` and AI output validator tests with `node test-ai.js`, and benchmark metric tests with `node test-benchmark.js`.
 
 
 ## Zero-maintainer-cost AI architecture
 
-See [AI architecture](AI_ARCHITECTURE.md) for the trade-offs, fallback paths, and benchmark plan. The optional evaluator uses the browser's built-in Gemini Nano Prompt API; first-time use may require a model download. No proposal is sent to a hosted model by this adapter. Confirm CFP AI policy and consent before using it. English is the initial tested-language target, not a proven language-quality claim. Outputs are suggestions, not factual verification, organizer scores or probability estimates.
+See [AI architecture](AI_ARCHITECTURE.md) for the trade-offs, fallback paths, and benchmark plan. The optional evaluator uses Chrome's built-in Gemini Nano Prompt API or a selected WebLLM model on compatible hardware. WebLLM code is loaded from a version-pinned CDN in a worker; model weights and WASM are downloaded from model hosts only after opting in. The manual workflow does not load them. No proposal is sent to a hosted model by this adapter. Confirm CFP AI policy and consent before using it. English is the initial tested-language target, not a proven language-quality claim. Outputs are suggestions, not factual verification, organizer scores or probability estimates.
+
+## Local benchmark
+
+Open [benchmark.html](benchmark.html) over HTTPS. Import a consented fixture following [example-benchmark.json](example-benchmark.json), choose models and run sequentially. Same prompt and rubric, no reference answers in the prompt. Download raw output, timing, failures and agreement metrics. Unknown coverage must be considered alongside MAE; qualitative actionability and claim fabrication require human review. Outputs are private unless you share them. No historical proposals or reference results in this repo. Model selection is not a quality ranking.
