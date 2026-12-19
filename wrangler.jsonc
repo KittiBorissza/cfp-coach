@@ -1,0 +1,14 @@
+{
+  "name": "cfp-coach-ai",
+  "main": "cf-worker.mjs",
+  "compatibility_date": "2026-12-19",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ai": {"binding": "AI"},
+  "ratelimits": [{"name": "RATE_LIMITER", "namespace_id": "90261", "simple": {"limit": 12, "period": 60}}],
+  "vars": {
+    "FREE_PLAN_CONFIRMED": "no",
+    "ALLOWED_ORIGINS": "https://kittiborissza.github.io"
+  },
+  "observability": {"enabled": false}
+}

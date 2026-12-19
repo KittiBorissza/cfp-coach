@@ -1,8 +1,8 @@
-# CFP Coach — v0.8
+# CFP Coach — v0.9
 
 > **Better proposals, grounded in evidence — not AI guesswork.**
 
-**Open source · Local-first · Technical speakers · MIT · Experimental local AI**
+**Open source · Local-first · Technical speakers · MIT · Experimental local + cloud pilot**
 
 ## Why this exists
 
@@ -12,7 +12,7 @@ Speaking opportunities are hard to navigate. CFP Coach separates actual event re
 | --- | --- |
 | Rules | Check sourced constraints deterministically |
 | Evidence | Record five independent rubric dimensions |
-| AI | Optional on-device review, only with policy permission |
+| AI | Optional local or cloud pilot review, only with policy permission |
 | Benchmark | Compare model outputs, failures and agreement against consented fixtures |
 
 **[Meet Stagefit, the speaker-facing MVP](https://github.com/KittiBorissza/Stagefit) · [AI architecture](AI_ARCHITECTURE.md) · [Benchmark](benchmark.html)**
@@ -31,8 +31,8 @@ Open `index.html` in a recent browser. No backend, account, API key, external Ja
 - Five independent 0–3 rubric dimensions with explicit Unknown, anchored evidence notes and no aggregate.
 - Source-dependent deterministic preflight (format, time, character limits, required fields). The source is manually supplied, not independently fetched or verified by the app.
 - A prioritized local completeness checklist and claim/evidence notes.
-- Optional copyable structured review prompt only after documenting an organizer policy permitting relevant AI assistance. Optional free on-device AI review (Chrome Prompt API or WebLLM on compatible WebGPU devices, English recommended) and copyable review prompt. Third-party AI services may charge or collect data. No hosted model API is used.
-- Export private draft as JSON. Browser storage may be cleared or accessible to other users of the same browser profile; export regularly. No automatic transmission.
+- Optional copyable structured review prompt only after documenting an organizer policy permitting relevant AI assistance. Optional free on-device AI review (Chrome Prompt API or WebLLM on compatible WebGPU devices, English recommended) and copyable review prompt. Third-party AI services may charge or collect data. Manual and local adapters use no hosted model API; an optional authenticated Cloudflare pilot is separately configurable.
+- Export private draft as JSON. Browser storage may be cleared or accessible to other users of the same browser profile; export regularly. No automatic transmission. Cloud mode explicitly sends the selected draft to Cloudflare.
 
 ## Development
 Static HTML, vanilla JavaScript/CSS, optional Chrome/WebLLM adapters, embedded event data empty by design. The import format is an array of event objects, each with a unique id and name. Optional source-specific fields include city, country, start, deadline, cfpUrl, criteria, requirements, programme, programmeSource and policyEvidence. Use truthful event data with documented permission and verify dates/CFP rules.
@@ -56,6 +56,11 @@ Run local rule tests with `node test.js` and AI output validator tests with `nod
 
 See [AI architecture](AI_ARCHITECTURE.md) for the trade-offs, fallback paths, and benchmark plan. The optional evaluator uses Chrome's built-in Gemini Nano Prompt API or a selected WebLLM model on compatible hardware. WebLLM code is loaded from a version-pinned CDN in a worker; model weights and WASM are downloaded from model hosts only after opting in. The manual workflow does not load them. No proposal is sent to a hosted model by this adapter. Confirm CFP AI policy and consent before using it. English is the initial tested-language target, not a proven language-quality claim. Outputs are suggestions, not factual verification, organizer scores or probability estimates.
 
-## Local benchmark
+## Model benchmark
 
 Open [benchmark.html](benchmark.html) over HTTPS. Import a consented fixture following [example-benchmark.json](example-benchmark.json), choose models and run sequentially. Same prompt and rubric, no reference answers in the prompt. Download raw output, timing, failures and agreement metrics. Unknown coverage must be considered alongside MAE; qualitative actionability and claim fabrication require human review. Outputs are private unless you share them. No historical proposals or reference results in this repo. Model selection is not a quality ranking.
+
+
+## Cloudflare Workers AI (optional pilot)
+
+See [CLOUDFLARE.md](CLOUDFLARE.md) for deployment, free-plan verification and model benchmark protocol. Disabled by default; not a public shared inference relay. The application remains usable without an account. No paid fallback or embedded credentials. `node test-cloud.mjs` runs mocked safety/adapter tests (not an inference benchmark).

@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import worker from './cf-worker.mjs';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url),{cloudReady,createCloudEngine,CLOUD_MODELS}=require('./cloud-ai.js');
+let calls=0,rate=true,providerError=null;
+const origin='https://kittiborissza.github.io',token='x'.repeat(40),model=CLOUD_MODELS[0].id;
+const env={FREE_PLAN_CONFIRMED:'yes',ALLOWED_ORIGINS:origin,PILOT_TOKEN:token,RATE_LIMITER:{limit:async()=>({success:rate})},AI:{run:async(id,args)=>{calls++;assert.equal(id,model);assert.equal(args.max_tokens,1600);if(providerError)throw providerError;return {response:'{}',usage:{total_tokens:22}}}}};
+function request({o=origin,key=token,body={model,prompt:'You are an independent CFP reviewer and speaker coach. Test.',consent:true},method='POST'}={}){return new Request('https://abc.workers.dev/review',{method,headers:{Origin:o,Authorization:'Bearer '+key,'Content-Type':'application/json'},...(method==='POST'?{body:JSON.stringify(body)}:{})})}
+assert.equal((await worker.fetch(request(),{...env,FREE_PLAN_CONFIRMED:'no'})).status,503);
+assert.equal((await worker.fetch(request(),{...env,RATE_LIMITER:null})).status,503);
+assert.equal((await worker.fetch(request({o:'https://evil.example'}),env)).status,403);
+assert.equal((await worker.fetch(request({key:'bad'}),env)).status,401);
+assert.equal((await worker.fetch(request({body:{model:'paid-model',prompt:'anything',consent:true}}),env)).status,400);
+assert.equal((await worker.fetch(request({body:{model,prompt:'anything',consent:false}}),env)).status,400);
+rate=false;assert.equal((await worker.fetch(request(),env)).status,429);rate=true;
+assert.equal(calls,0);
+assert.equal((await worker.fetch(request({method:'OPTIONS'}),env)).status,204);
+assert.equal((await worker.fetch(request(),env)).status,200);assert.equal(calls,1);
+providerError=new Error('3036 quota exceeded');assert.equal((await worker.fetch(request(),env)).status,429);assert.equal(calls,2);providerError=null;
+const settings={endpoint:'https://abc.workers.dev',token,consent:true};
+assert(!cloudReady({...settings,consent:false}));assert(!cloudReady({...settings,endpoint:'https://example.com'}));
+const engine=createCloudEngine(model,{settings,fetcher:(url,opts)=>worker.fetch(new Request(url,{...opts,headers:{...opts.headers,Origin:origin}}),env)});
+assert.equal(await engine.review('You are an independent CFP reviewer and speaker coach. Test.',{}),'{}');assert.equal(engine.lastUsage.total_tokens,22);
+console.log('PASS: closed free-plan gate, origin, authorization, consent, model allowlist, rate limits, quota error, no retry, round trip (mock inference)');

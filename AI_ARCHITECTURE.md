@@ -32,3 +32,7 @@ Status: runtime/fixture/metric logic tests only. No actual model inference was p
 - WebLLM docs: https://webllm.mlc.ai/docs/user/get_started.html
 - Ollama local runtime FAQ: https://docs.ollama.com/faq
 - GitHub Pages limitations: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+
+## Cloudflare v0.9 gated pilot
+
+Optional authenticated cloud adapter, three Cloudflare-hosted candidates. Free plan is a required deployment condition, not inferred automatically. See [CLOUDFLARE.md](CLOUDFLARE.md). No live deployment or benchmark results claimed. Local modes remain unchanged.

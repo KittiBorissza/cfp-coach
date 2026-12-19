@@ -34,18 +34,18 @@ if(typeof document!=='undefined'&&document.getElementById('localRun')){
  const run=document.getElementById('localRun'),stop=document.getElementById('localStop'),consent=document.getElementById('localConsent'),status=document.getElementById('localStatus'),output=document.getElementById('localOutput');
  let controller=null,resultFingerprint=null;
  const select=document.getElementById('localModel'),note=document.getElementById('modelNote');
- for(const m of LOCAL_MODELS)select.add(new Option(m.name,m.id));
+ for(const m of [...LOCAL_MODELS,...CLOUD_MODELS])select.add(new Option(m.name,m.id));
  select.value=localSupported('chrome')?'chrome':LOCAL_MODELS[0].id;
- const api=()=>localSupported(select.value);
+ const api=()=>engineSupported(select.value);
  const modelLabel=()=>select.selectedOptions[0].textContent;
- function modelNote(){const m=LOCAL_MODELS.find(m=>m.id===select.value);note.textContent=m?'WebLLM · estimated model VRAM '+(m.memory/1024).toFixed(1)+' GB (not total device RAM). Loads third-party library and weights only after consent. Model licenses vary.':'Chrome device model; availability varies.';}
+ function modelNote(){const m=LOCAL_MODELS.find(m=>m.id===select.value);note.textContent=isCloudModel(select.value)?'Cloud pilot · sends the draft to Cloudflare only after explicit consent; quota and account availability may stop requests.':m?'WebLLM · estimated model VRAM '+(m.memory/1024).toFixed(1)+' GB (not total device RAM). Loads third-party library and weights only after consent. Model licenses vary.':'Chrome device model; availability varies.';}
  select.addEventListener('change',()=>{modelNote();sync()});modelNote();
  const allowed=()=>policyOk()&&consent.checked&&!!val('abstract');
  function sync(){
   if(resultFingerprint!==null&&(resultFingerprint!==fingerprint()||!allowed())){
    output.replaceChildren();resultFingerprint=null;status.textContent='Draft or policy changed. Run a fresh review if permitted.';
   }
-  run.disabled=!!controller||!allowed()||!api();select.disabled=!!controller;
+  run.disabled=!!controller||!allowed()||!api();select.disabled=!!controller;for(const id of ['cloudEndpoint','cloudToken','cloudConsent'])document.getElementById(id).disabled=!!controller;
   stop.disabled=!controller;
   if(!controller&&!api())status.textContent='Selected engine is not available in this browser. Try another engine or use the manual rubric.';
  }
@@ -71,13 +71,13 @@ if(typeof document!=='undefined'&&document.getElementById('localRun')){
   const gates=reviewGates(val);
   let session;output.replaceChildren();resultFingerprint=null;sync();status.textContent='Preparing '+label+'…';
   try{
-   session=await createLocalEngine(modelId,{signal,onProgress:text=>{if(!signal.aborted)status.textContent=text}});
+   session=await createReviewEngine(modelId,{signal,onProgress:text=>{if(!signal.aborted)status.textContent=text}});
    if(signal.aborted||snapshot!==fingerprint()||!allowed())return;
-   status.textContent='Evaluating this draft locally with '+label+'…';
+   status.textContent='Evaluating this draft with '+label+'…';
    const response=await session.review(reviewInstruction(prompt),REVIEW_SCHEMA);
    if(signal.aborted||snapshot!==fingerprint()||!allowed()){status.textContent='Draft changed; result discarded.';return;}
-   render(validateReview(response,gates));resultFingerprint=snapshot;status.textContent='Finished on-device with '+label+'. Advisory output only; no manual rubric ratings changed.';
-  }catch(e){status.textContent=signal.aborted?'Review stopped.':'Local review unavailable: '+(e?.message||'Unknown error')+'. Manual review remains available.'}
+   render(validateReview(response,gates));resultFingerprint=snapshot;status.textContent='Finished with '+label+'. Advisory output only; no manual rubric ratings changed.';
+  }catch(e){status.textContent=signal.aborted?'Review stopped.':'Review unavailable: '+(e?.message||'Unknown error')+'. Manual review remains available.'}
   finally{try{session?.close()}catch{} controller=null;sync();}
  };
  stop.onclick=()=>{controller?.abort();status.textContent='Stopping…'};
