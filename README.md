@@ -1,4 +1,24 @@
-# CFP Coach — v0.8 · experimental local AI
+# CFP Coach — v0.8
+
+> **Better proposals, grounded in evidence — not AI guesswork.**
+
+**Open source · Local-first · Technical speakers · MIT · Experimental local AI**
+
+## Why this exists
+
+Speaking opportunities are hard to navigate. CFP Coach separates actual event requirements, firsthand speaker evidence and unknowns so both humans and AI can review a draft without pretending to know what a programme committee will decide.
+
+| Layer | Job |
+| --- | --- |
+| Rules | Check sourced constraints deterministically |
+| Evidence | Record five independent rubric dimensions |
+| AI | Optional on-device review, only with policy permission |
+| Benchmark | Compare model outputs, failures and agreement against consented fixtures |
+
+**[Meet Stagefit, the speaker-facing MVP](https://github.com/KittiBorissza/Stagefit) · [AI architecture](AI_ARCHITECTURE.md) · [Benchmark](benchmark.html)**
+
+Built by **[Kitti Borissza](https://kitti.borissza.com)**.
+
 
 A free, local-first toolkit for technical speakers. Find a relevant event, check the submission rules, build an evidence-based proposal and prepare focused review questions. It does not predict acceptance or submit on your behalf.
 
